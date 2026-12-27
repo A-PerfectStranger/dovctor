@@ -1,115 +1,171 @@
-# Dovctor
+<p align="center">
+  <img src="assets/banner.png" alt="Dovctor — Find out why your development environment isn't ready" width="100%" />
+</p>
 
-**Find out why your development environment isn't ready.**
+<p align="center">
+  <a href="https://github.com/A-PerfectStranger/dovctor/actions/workflows/ci.yml">
+    <img src="https://github.com/A-PerfectStranger/dovctor/actions/workflows/ci.yml/badge.svg" alt="CI" />
+  </a>
+  <a href="https://github.com/A-PerfectStranger/dovctor/releases/latest">
+    <img src="https://img.shields.io/github/v/release/A-PerfectStranger/dovctor?label=Release&color=F7D138" alt="Latest Release" />
+  </a>
+  <a href="https://go.dev/">
+    <img src="https://img.shields.io/badge/Go-1.24%2B-1E4A7A?logo=go&logoColor=white" alt="Go 1.24+" />
+  </a>
+  <a href="https://github.com/A-PerfectStranger/dovctor/releases/latest">
+    <img src="https://img.shields.io/badge/Platforms-Linux%20%7C%20macOS%20%7C%20Windows-8A92CA" alt="Platforms" />
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-D0342C" alt="MIT License" />
+  </a>
+</p>
 
-Dovctor is a Go CLI that checks your machine, installed tools, and project setup. Run `doc scan` to get a readable health report, export JSON for automation, or review available repairs with `doc fix`.
+<p align="center">
+  <a href="#demo">Demo</a> •
+  <a href="#installation">Install</a> •
+  <a href="#quick-start">Quick Start</a> •
+  <a href="#what-it-checks">Checks</a> •
+  <a href="#architecture">Architecture</a> •
+  <a href="#roadmap">Roadmap</a> •
+  <a href="#license">License</a>
+</p>
 
-```text
- Dovctor v0.1.0
+---
 
- SYSTEM
- ✓ Operating system        Windows 11 / amd64
- ✓ Memory                  16.0 GB RAM
+**Dovctor** (`doc`) is a fast, single-binary Go CLI that diagnoses your machine, development tools, project dependencies, environment files, and TCP ports in seconds. Run `doc scan` for a readable health report (or JSON for CI), and `doc fix` to review and apply safe, user-confirmed repairs.
 
- DEVELOPMENT TOOLS
- ✓ Git                     2.47.0
- ✓ Python                  3.13.0
- ✗ Docker                  Not installed
- ✓ Node.js                 22.0.0
- ✓ Go                      1.24.0
+## Demo
 
- PROJECT
- ✓ Node.js project         Detected
- ✓ Node.js dependencies    Dependencies installed
- ✗ .env                    Missing .env
- ⚠ Port 3000               Already in use (TCP)
+<p align="center">
+  <img src="assets/demo.gif" alt="Dovctor CLI demo running doc scan and interactive doc fix" width="880" />
+</p>
 
- Health score: 77%          8 passed · 1 warnings · 2 failed · 0 skipped
-```
+> Colors are automatically enabled in interactive terminals and disabled when piping output, passing `--no-color`, or setting `NO_COLOR`.
 
-The example is illustrative. Actual results come from your machine and project. Colors are enabled in interactive terminals and disabled when piping, with `--no-color`, or when `NO_COLOR` is set.
+## Highlights
 
-## Install without Go
+- **Single static binary** — Cross-compiled with `CGO_ENABLED=0` for Linux, macOS, and Windows (AMD64 & ARM64). No Go runtime or admin rights required.
+- **Polyglot project checks** — Detects Node.js, Python, and Go manifests in the same repository and verifies installed dependencies without running untrusted project code.
+- **Confirmed auto-repairs** — `doc fix` previews every change (including exact commands), asks for confirmation per action, and automatically re-scans afterward.
+- **CI-ready reporting** — Export deterministic JSON (`--json`, `-o health.json`) with atomic file writes and configurable `--fail-on` exit codes.
+- **Cross-platform TCP port probes** — Uses exclusive socket probes on Unix and Windows (`SO_EXCLUSIVEADDRUSE`) to catch port conflicts reliably without killing processes.
+- **Security-first defaults** — Symlink-safe `.env` creation (`os.OpenRoot`, mode `0600`), isolated Python inspection (`-I`), bounded subprocess timeouts, and SHA-256 verified installers.
 
-Published releases include standalone Linux, macOS, and Windows binaries for AMD64 and ARM64. The installers select your platform, download the latest stable release, and verify its SHA-256 checksum before replacing an existing installation. Administrator access is not required.
+---
 
-**Linux and macOS:**
+## Installation
+
+### One-command install (recommended)
+
+Standalone installers detect your OS and architecture, fetch the latest stable release from GitHub Releases, and verify the binary's **SHA-256 checksum** before replacing any existing installation. Administrator access is not required.
+
+**Linux & macOS:**
 
 ```sh
-curl -fsSL https://github.com/A-PerfectStranger/dovctor/releases/latest/download/install.sh -o install-dovctor.sh && sh install-dovctor.sh
+curl -fsSL https://github.com/A-PerfectStranger/dovctor/releases/latest/download/install.sh | sh
+```
+
+Installs to `~/.local/bin/doc`. Add `~/.local/bin` to your shell `PATH` if it isn't already:
+
+```sh
 export PATH="$HOME/.local/bin:$PATH"
-doc scan
+doc --version
 ```
 
-The default location is `~/.local/bin/doc`. Keep that directory on your PATH in your shell profile. To pin a release or change the destination:
+<details>
+<summary>Pin a version, choose a custom directory, or inspect before running</summary>
 
 ```sh
-sh install-dovctor.sh --version v0.1.0 --install-dir "$HOME/bin"
+# Pin a release version and custom install directory
+curl -fsSL https://github.com/A-PerfectStranger/dovctor/releases/latest/download/install.sh | sh -s -- --version v0.1.0 --install-dir "$HOME/bin"
+
+# Or download and inspect the script first
+curl -fsSL https://github.com/A-PerfectStranger/dovctor/releases/latest/download/install.sh -o install-dovctor.sh
+sh install-dovctor.sh
 ```
+
+</details>
 
 **Windows (PowerShell):**
 
 ```powershell
-$ErrorActionPreference = 'Stop'
-Invoke-WebRequest https://github.com/A-PerfectStranger/dovctor/releases/latest/download/install.ps1 -OutFile install-dovctor.ps1
-& .\install-dovctor.ps1
-$env:Path = "$env:LOCALAPPDATA\Programs\Dovctor;$env:Path"
-doc scan
+irm https://github.com/A-PerfectStranger/dovctor/releases/latest/download/install.ps1 -OutFile install-dovctor.ps1; .\install-dovctor.ps1
 ```
 
-The default location is `%LOCALAPPDATA%\Programs\Dovctor\doc.exe`. Add this directory to your user PATH to keep it available in new terminals. Use `-Version v0.1.0` or `-InstallDir 'C:\your\bin'` to customize installation. If your PowerShell policy requires signed scripts, follow your organization's policy or download and verify a binary manually.
+Installs to `%LOCALAPPDATA%\Programs\Dovctor\doc.exe`. Add that directory to your user `PATH` (or run `$env:Path = "$env:LOCALAPPDATA\Programs\Dovctor;$env:Path"` for the current session), then run `doc --version`. Pass `-Version v0.1.0` or `-InstallDir 'C:\your\bin'` to customize.
 
-Run the installer again to upgrade. Both installers also accept `DOVCTOR_VERSION` and `DOVCTOR_INSTALL_DIR`; explicit command arguments take priority. Linux/macOS require `curl` or `wget` and `sha256sum` or `shasum`; Windows requires PowerShell 5.1 or later. Installers do not edit shell profiles or user PATH settings.
+> Both installers also honor `DOVCTOR_VERSION` and `DOVCTOR_INSTALL_DIR` environment variables, do not modify shell profiles or PATH settings automatically, and can be re-run at any time to upgrade.
 
-Release downloads become available after the first version tag has been published successfully. Until then, build from source. See [publishing and manual installation](docs/releases.md) for release instructions, prerelease installation, checksums, and uninstalling.
+### Downloadable binaries (GitHub Releases)
 
-## Build from source
+Every tagged release publishes standalone executables and SHA-256 checksums on the [GitHub Releases](https://github.com/A-PerfectStranger/dovctor/releases/latest) page:
 
-Requires **Go 1.24 or later**. Linux, macOS, and Windows are supported.
+| Platform | Architecture | Binary |
+| --- | --- | --- |
+| **Linux** | AMD64 (`x86_64`) | [`doc-linux-amd64`](https://github.com/A-PerfectStranger/dovctor/releases/latest/download/doc-linux-amd64) |
+| **Linux** | ARM64 (`aarch64`) | [`doc-linux-arm64`](https://github.com/A-PerfectStranger/dovctor/releases/latest/download/doc-linux-arm64) |
+| **macOS** | Intel (`amd64`) | [`doc-darwin-amd64`](https://github.com/A-PerfectStranger/dovctor/releases/latest/download/doc-darwin-amd64) |
+| **macOS** | Apple Silicon (`arm64`) | [`doc-darwin-arm64`](https://github.com/A-PerfectStranger/dovctor/releases/latest/download/doc-darwin-arm64) |
+| **Windows** | AMD64 (`x64`) | [`doc-windows-amd64.exe`](https://github.com/A-PerfectStranger/dovctor/releases/latest/download/doc-windows-amd64.exe) |
+| **Windows** | ARM64 | [`doc-windows-arm64.exe`](https://github.com/A-PerfectStranger/dovctor/releases/latest/download/doc-windows-arm64.exe) |
+| **Checksums** | All platforms | [`checksums.txt`](https://github.com/A-PerfectStranger/dovctor/releases/latest/download/checksums.txt) |
+
+See [docs/releases.md](docs/releases.md) for manual SHA-256 verification, prerelease installs, publishing steps, and uninstalling.
+
+### Build from source
+
+Requires **Go 1.24 or later**:
 
 ```sh
-go mod download
+git clone https://github.com/A-PerfectStranger/dovctor.git
+cd dovctor
 go build -o bin/doc .
 ./bin/doc scan
 ```
 
-On Windows, build with `go build -o bin/doc.exe .` and run `./bin/doc.exe scan`. Put the binary on your `PATH` to use `doc` from any project.
+On Windows, build with `go build -o bin/doc.exe .` and run `.\bin\doc.exe scan`.
+
+---
+
+## Quick Start
 
 ```sh
-doc scan                         # Scan the current directory
-doc scan ./my-project            # Scan a different project
-doc -C ./my-project scan         # Equivalent directory flag
-doc scan --json                  # JSON to stdout
-doc scan --format json -o health.json
-doc scan --fail-on error         # CI: exit 2 when a check fails
-doc scan --fail-on warning       # CI: exit 2 on warnings or failures
-doc fix --dry-run                # Review proposed fixes
-doc fix                          # Confirm each fix individually
-doc fix --yes                    # Explicitly approve all proposed fixes
-doc --help
+doc scan                                  # Scan the current directory
+doc scan ./my-project                     # Scan a specific project directory
+doc -C ./my-project scan                  # Equivalent directory flag
+doc scan --json                           # Output JSON report to stdout
+doc scan --format json -o health.json     # Atomically write JSON report to disk
+doc scan --fail-on error                  # CI gate: exit 2 if any check fails
+doc scan --fail-on warning                # CI gate: exit 2 on warnings or failures
+doc fix --dry-run                         # Preview proposed repairs without changes
+doc fix                                   # Review and confirm each repair interactively
+doc fix --yes                             # Explicitly approve all proposed repairs
+doc --help                                # Full CLI reference
 ```
 
-`scan` does not install dependencies or edit project files. It runs version commands, reads manifests and installed package metadata, and briefly binds configured TCP ports to check availability. Tool subprocesses have a configurable timeout. The scan directory is the project root; scanning is not recursive.
+`doc scan` is strictly read-only: it never installs dependencies, edits files, or kills running processes.
 
-## What it checks
+---
 
-| Area | Checks |
+## What It Checks
+
+| Category | Diagnostics |
 | --- | --- |
-| System | OS, architecture, and total physical RAM |
-| Tools | Git, Python, Docker, Node.js, and Go on `PATH`; parsed version output |
-| Node.js | `package.json`, installed direct dependencies and dev dependencies under `node_modules` |
-| Python | `requirements.txt` or PEP 621 dependencies in `pyproject.toml`, project virtual environment, installed distributions and version constraints |
-| Go | `go.mod`, required modules in the module cache, local replacement paths |
-| Configuration | Missing `.env` when an example/template exists, plus configured required files |
-| Ports | TCP conflicts on configured ports, including IPv4 and IPv6 where available |
+| **System** | Operating system, CPU architecture, and total physical RAM |
+| **Development Tools** | Git, Python (`python3`/`python`), Docker, Node.js, and Go on `PATH` with parsed version output |
+| **Node.js** | `package.json` detection and presence of direct `dependencies` / `devDependencies` under `node_modules` |
+| **Python** | `requirements.txt` or PEP 621 `[project].dependencies` in `pyproject.toml`, `.venv`/`venv`/`VIRTUAL_ENV` discovery, and isolated `importlib.metadata` version constraint checks |
+| **Go** | `go.mod` parsing, module presence in `GOMODCACHE`, and local `replace` path validation |
+| **Configuration** | Missing `.env` when `.env.example`/`.sample`/`.template`/`.dist` exists, plus custom `env_files` |
+| **TCP Ports** | Exclusive IPv4 & IPv6 bind probes on configured ports (default `[3000]`) |
 
-Tools are configurable, so a frontend project can omit Python or Go, or mark Docker optional. Optional missing tools produce warnings. Tool checks establish that the executable runs and returns a version; they do not test services such as the Docker daemon.
+For exact check behavior, edge cases, and documented boundaries (such as Yarn PnP, Go `vendor/`, and Poetry/Pipenv), see the **[Check Reference](docs/checks.md)**.
 
-Dependency checks have defined limits: Node.js checks package presence, not version ranges or lockfile consistency. Yarn PnP and Go vendor layouts are marked as skipped. Python supports `.venv`, `venv`, and the active `VIRTUAL_ENV`; Poetry, Pipenv, dynamic dependencies, nested requirements files, extras, and direct URL integrity are not fully verified. See [the check reference](docs/checks.md).
+---
 
 ## Configuration
 
-Dovctor discovers `.dovctor.yaml` (or `.dovctor.yml`) in the scanned directory. Use `--config path/to/config.yaml` for an explicit file; that path is relative to your current working directory.
+Dovctor automatically discovers `.dovctor.yaml` (or `.dovctor.yml`) in the scanned directory, or accepts an explicit `--config path/to/config.yaml`.
 
 ```yaml
 timeout: 5s
@@ -131,72 +187,174 @@ project:
   ports: [3000, 5432]
 ```
 
-Omitted fields keep their defaults. Lists replace the defaults; `tools: []` or `project: {ports: []}` disables those checks. Unknown keys, invalid ports, unsafe configuration paths, and invalid timeouts fail with a useful error. The default port list is `[3000]`. The [complete example](configs/dovctor.example.yaml) lists the default tools.
+- Omitted fields keep their defaults; explicit empty lists (`tools: []`, `ports: []`) disable those checks.
+- Strict schema validation rejects unknown keys, invalid ports, unsafe `env_files` paths, and invalid timeouts (`> 0s` and `<= 1m`).
+- See [configs/dovctor.example.yaml](configs/dovctor.example.yaml) for the complete default configuration.
 
-Configuration contains executable tool commands. Inspect project configuration before scanning an unfamiliar repository. Arguments are passed directly to executables, without a shell.
+> **Security note:** Configuration specifies tool commands executed directly without a shell. Always inspect `.dovctor.yaml` before scanning an unfamiliar repository.
 
-## Repairs
+---
 
-`doc fix` scans first and explains each proposed action. It applies only actions you confirm, then scans again. Press Enter or answer `n` to skip. An absent response never approves a fix. `--dry-run` displays the plan without making changes; `--yes` explicitly opts into all proposed fixes.
+## Safe Repairs (`doc fix`)
 
-Available actions:
+`doc fix` scans your project, displays every proposed fix (including exact quoted command arguments), and waits for explicit confirmation (`[y/N]`, defaulting to skip). After applying approved fixes, it runs a follow-up scan automatically.
 
-- Copy an environment template to a missing configuration file, with private permissions on Unix. Existing files are never overwritten, and copies cannot escape the project through symlinks. Fill in your own values afterward.
-- Install Node.js dependencies with npm, pnpm, or Yarn, chosen from the lockfile. npm uses `ci` when a package lock exists.
-- Create a missing Python `.venv`. Run `doc fix` again afterward to install dependencies into it.
-- Install Python requirements into the detected virtual environment.
-- Download missing Go modules with `go mod download`.
+Supported repairs:
+- **Environment files** — Copies `.env.example` (or `.sample`/`.template`/`.dist`) to `.env` using `os.OpenRoot`, exclusive creation (`O_EXCL`), `0600` permissions on Unix, and a 1 MiB template limit. Existing files are never overwritten.
+- **Node.js dependencies** — Selects `pnpm install`, `yarn install`, `npm ci` (with `package-lock.json`), or `npm install` based on the lockfile.
+- **Python virtual environment** — Creates a missing `.venv` with `python -m venv .venv`; a subsequent run installs dependencies.
+- **Python packages** — Installs `requirements.txt` (`pip install -r requirements.txt`) or PEP 621 project dependencies (`pip install -e .`) into the detected virtual environment.
+- **Go modules** — Downloads missing modules with `go mod download` (`GOTOOLCHAIN=local`).
 
-Dependency installers can access the network, update project files or lockfiles, and execute package build or lifecycle scripts. Confirm these actions only in projects you trust. Installers run in the scanned directory, have a five-minute timeout, and are not rolled back on failure. Missing system tools and port conflicts receive manual suggestions.
+Missing system tools and busy TCP ports provide actionable manual suggestions and are never auto-installed or killed.
 
-## Reports and exit codes
+---
 
-The health score is the rounded percentage of passing checks, with warnings worth half credit. Failures earn zero; skipped checks are excluded. A scan with no scored checks receives 100%. This is a setup indicator, not a security or application correctness assessment.
+## Reports, Health Score & CI Exit Codes
 
-JSON contains `version`, `scanned_at` (UTC), `directory`, `projects`, `results`, `summary`, and `health_score`. Each result includes an ID, category, name, status (`pass`, `warn`, `fail`, `skip`), detail, and optional suggestion/fix. Environment file contents are never read into reports. Reports can include local paths and dependency names.
+The **health score** is the rounded percentage of passing checks, where warnings receive half credit, failures receive zero, and skipped checks are excluded (`100%` when no scored checks exist).
 
-| Exit code | Meaning |
+| Exit Code | Meaning |
 | --- | --- |
-| `0` | Command completed; findings alone do not fail a scan by default |
-| `1` | Invalid input, execution error, cancellation, or a repair failed |
-| `2` | A scan exceeded its explicit `--fail-on` threshold |
+| `0` | Command completed normally (findings alone do not fail a scan by default) |
+| `1` | Invalid flags or configuration, execution error, `Ctrl+C` cancellation, or a failed repair |
+| `2` | Scan completed and wrote its report, but findings exceeded `--fail-on error` or `--fail-on warning` |
 
-## Development
+<details>
+<summary>Sample JSON output (<code>doc scan --json</code>)</summary>
+
+```json
+{
+  "version": "0.1.0",
+  "scanned_at": "2026-12-27T21:15:00Z",
+  "directory": "/home/dev/projects/acme-web",
+  "projects": ["Node.js"],
+  "results": [
+    {
+      "id": "dependencies.node",
+      "category": "PROJECT",
+      "name": "Node.js dependencies",
+      "status": "fail",
+      "detail": "2 missing: express, vitest",
+      "suggestion": "Run npm install in the project directory.",
+      "fix": {
+        "kind": "command",
+        "description": "npm install (may execute project lifecycle scripts)",
+        "command": "npm",
+        "args": ["install"]
+      }
+    }
+  ],
+  "summary": { "passed": 9, "warnings": 1, "failed": 2, "skipped": 0 },
+  "health_score": 79
+}
+```
+
+Environment file contents are never read into reports.
+
+</details>
+
+---
+
+## Architecture
+
+Dovctor separates CLI orchestration (`cmd/`), strict configuration (`internal/config/`), scan execution (`internal/scanner/`), OS/process abstractions (`internal/system/`), pure diagnostic checks (`internal/checks/`), sandboxed repairs (`internal/fixer/`), and rendering (`internal/reporter/`) around a zero-dependency shared domain model (`internal/model/`).
+
+```mermaid
+flowchart LR
+    CLI["cmd/<br/>Cobra CLI"] --> Cfg["internal/config<br/>Strict YAML"]
+    CLI --> Scan["internal/scanner<br/>Orchestrator"]
+    CLI --> Fix["internal/fixer<br/>Confirmed Repairs"]
+    CLI --> Rep["internal/reporter<br/>Lip Gloss & JSON"]
+    Scan --> Sys["internal/system<br/>Host & Runner"]
+    Scan --> Chk["internal/checks<br/>Tools · Deps · Env · Ports"]
+    Chk --> Model["internal/model<br/>Report & HealthScore"]
+    Sys --> Model
+    Fix --> Model
+    Rep --> Model
+```
+
+```text
+dovctor/
+├── main.go                    # Signal context, build version, exit code mapping
+├── cmd/                       # Cobra commands (doc, scan, fix)
+├── internal/
+│   ├── checks/                # Tool, Node.js, Python, Go, env, and cross-platform port probes
+│   ├── config/                # Strict YAML configuration loader & validator
+│   ├── fixer/                 # Confirmed repair execution (os.OpenRoot + bounded commands)
+│   ├── model/                 # Shared Report, Result, Fix types & health score calculation
+│   ├── reporter/              # Lip Gloss terminal output, sanitization, and JSON encoder
+│   ├── scanner/               # Deterministic scan pipeline orchestration
+│   └── system/                # Host OS/RAM metrics and bounded subprocess Runner
+├── configs/                   # Default configuration reference (.dovctor.example.yaml)
+├── docs/                      # Architecture, check reference, and release guides
+├── assets/                    # Hero banner and terminal demo GIF
+├── scripts/                   # Cross-platform release packaging script
+├── tests/                     # Cross-platform installer fixture tests (Python unittest)
+├── install.sh / install.ps1   # Verified one-command installers
+└── .github/workflows/         # CI matrix and tag-driven GitHub Releases
+```
+
+Read the full **[Architecture Guide](docs/architecture.md)** for sequence diagrams, package contracts, security invariants, and instructions for adding new checks.
+
+---
+
+## Automated Testing & CI
+
+Every push and pull request runs automated verification on **GitHub Actions** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
+
+- **Go test matrix**: Linux, macOS, and Windows × Go `1.24.x` & `1.25.x` (`go vet`, `go test -race ./...`, and `gofmt` verification).
+- **Installer test suite**: Cross-platform fixture tests on Linux, macOS, and Windows exercising platform selection, pinned/latest installs, upgrades, checksum failures, and paths with spaces.
+- **Cross-compilation verification**: Builds all 6 static binaries (`linux`/`darwin`/`windows` × `amd64`/`arm64`) as CI artifacts.
+- **Automated Releases**: Pushing a `v*` tag triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which runs the full test suite, cross-compiles all 6 binaries, generates and verifies `checksums.txt`, and publishes a complete GitHub Release atomically from a draft.
+
+Run the full test suite locally:
 
 ```sh
 go test -race ./...
 go vet ./...
-go build ./...
+python3 -m unittest discover -s tests -p 'test_install*.py' -v
 ```
 
-GitHub Actions tests Go 1.24 and 1.25 on Linux, macOS, and Windows. Installer fixture tests run on all three systems. A separate build job produces standalone AMD64 and ARM64 binaries for all three systems as workflow artifacts. Version tags trigger the [release workflow](.github/workflows/release.yml), which publishes binaries, installers, and checksums to GitHub Releases after testing.
-
-```text
-dovctor/
-├── cmd/                  # Cobra commands
-├── internal/
-│   ├── checks/           # Tool, project, environment, and port checks
-│   ├── config/           # Strict YAML configuration
-│   ├── fixer/            # Confirmed repair execution
-│   ├── model/            # Shared report types and scoring
-│   ├── reporter/         # Lip Gloss terminal and JSON output
-│   ├── scanner/          # Scan orchestration
-│   └── system/           # OS information and bounded subprocesses
-├── configs/
-├── docs/
-├── .github/workflows/
-├── main.go
-└── go.mod
-```
+---
 
 ## Roadmap
 
-The first implementation includes the requested phases. The product version remains `0.1.0` while these features receive real-world validation.
+### Shipped (`v0.1.0`)
+- [x] Host system diagnostics (OS, architecture, physical RAM)
+- [x] Tool detection and version parsing (`Git`, `Python`, `Docker`, `Node.js`, `Go`, plus custom tools)
+- [x] Polyglot project detection and dependency checks (Node.js, Python, Go)
+- [x] Environment template detection (`.env`) and cross-platform exclusive TCP port probes
+- [x] JSON reports, health scoring, and CI `--fail-on` exit codes
+- [x] Interactive confirmed repairs (`doc fix`, `--dry-run`, `--yes`)
+- [x] Multi-platform GitHub Releases, SHA-256 checksums, and one-command installers
 
-- [x] V0.1 — Detect installed programs.
-- [x] V0.2 — Retrieve their versions.
-- [x] V0.3 — Recognize Python, Node.js, and Go projects.
-- [x] V0.4 — Detect missing dependencies and configurations within the documented check coverage.
-- [x] V0.5 — Detect configured TCP port conflicts.
-- [x] V0.6 — Generate JSON reports.
-- [x] V1.0 scope — Offer supported automatic solutions with user confirmation.
+### Upcoming
+
+#### `v0.2.0` — Deeper Diagnostics & Team Config
+- [ ] **Minimum & semver tool version constraints** in `.dovctor.yaml` (e.g., `min_version: ">=20.0.0"`, `.nvmrc` / `.python-version` / `go.mod` toolchain alignment)
+- [ ] **Service & daemon health probes** (Docker daemon reachability, PostgreSQL/Redis local service checks)
+- [ ] **`.env` key diffing** — Detect missing keys declared in `.env.example` without ever printing secret values
+- [ ] **Shell completions** (`doc completion bash|zsh|fish|powershell`)
+
+#### `v0.3.0` — More Ecosystems & Monorepos
+- [ ] **Additional language ecosystems** — Rust (`Cargo.toml`), Ruby (`Gemfile`), Java/Gradle/Maven, and Poetry/uv/Pipenv support
+- [ ] **Monorepo & workspace scanning** — Configurable workspace roots (`pnpm-workspace.yaml`, npm workspaces, `go.work`)
+- [ ] **Custom user checks** — Declarative command checks in `.dovctor.yaml` for project-specific prerequisites
+
+#### `v1.0.0` — Distribution & Developer Experience
+- [ ] **Package manager channels** — Homebrew tap, Scoop, and Winget manifests alongside one-command scripts
+- [ ] **Signed releases & provenance** — Sigstore/Cosign build provenance attestations and SBOMs in GitHub Releases
+- [ ] **Watch mode & `doc init`** — Interactive `.dovctor.yaml` scaffolding and live re-check mode during onboarding
+
+Have an idea or want to help build one of these? Open an [issue](https://github.com/A-PerfectStranger/dovctor/issues) or pull request!
+
+---
+
+## Contributing
+
+Contributions are welcome! Please run `go test -race ./...`, `go vet ./...`, and `gofmt` before opening a pull request. See [docs/architecture.md](docs/architecture.md#extending-dovctor) for a guide to adding new diagnostic checks.
+
+## License
+
+Dovctor is open-source software licensed under the **[MIT License](LICENSE)**.
