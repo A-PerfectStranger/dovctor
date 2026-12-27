@@ -40,7 +40,7 @@ A `.env.example`, `.env.sample`, `.env.template`, or `.env.dist` automatically r
 
 ## TCP ports
 
-Each distinct configured port is briefly bound on IPv4 and IPv6 wildcard addresses and immediately closed. An address-in-use error produces a warning. Permission errors produce an inconclusive warning. Unsupported address families are ignored. This is a point-in-time availability check; another process can claim the port afterward. UDP, process ownership, and the health of an existing service are not checked. Port checks never terminate processes.
+Each distinct configured port is briefly bound on IPv4 and IPv6 wildcard addresses and immediately closed. Probes disable address reuse on Unix and request exclusive binding on Windows so a listener on a specific interface cannot be missed. An address-in-use error produces a warning. Permission errors produce an inconclusive warning. Unsupported address families are ignored. This is a point-in-time availability check; another process can claim the port afterward. UDP, process ownership, and the health of an existing service are not checked. Port checks never terminate processes.
 
 ## Using scans in CI
 

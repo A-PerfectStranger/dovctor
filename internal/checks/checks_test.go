@@ -157,14 +157,24 @@ func TestPythonRequirements(t *testing.T) {
 }
 
 func TestOccupiedPort(t *testing.T) {
-	listener, err := net.Listen("tcp4", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer listener.Close()
-	port := listener.Addr().(*net.TCPAddr).Port
-	r := Ports([]int{port, port})
-	if len(r) != 1 || r[0].Status != model.Warn || !strings.Contains(r[0].Detail, "Already in use") {
-		t.Fatalf("conflict not detected: %+v", r)
+	for _, tc := range []struct{ network, address string }{
+		{"tcp4", "127.0.0.1:0"}, {"tcp4", "0.0.0.0:0"},
+		{"tcp6", "[::1]:0"}, {"tcp6", "[::]:0"},
+	} {
+		t.Run(tc.address, func(t *testing.T) {
+			listener, err := net.Listen(tc.network, tc.address)
+			if err != nil {
+				if tc.network == "tcp6" {
+					t.Skipf("IPv6 unavailable: %v", err)
+				}
+				t.Fatal(err)
+			}
+			defer listener.Close()
+			port := listener.Addr().(*net.TCPAddr).Port
+			r := Ports([]int{port, port})
+			if len(r) != 1 || r[0].Status != model.Warn || !strings.Contains(r[0].Detail, "Already in use") {
+				t.Fatalf("conflict not detected: %+v", r)
+			}
+		})
 	}
 }

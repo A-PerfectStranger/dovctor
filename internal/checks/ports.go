@@ -1,6 +1,7 @@
 package checks
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net"
@@ -24,7 +25,8 @@ func Ports(ports []int) []model.Result {
 			if network == "tcp6" {
 				address = net.JoinHostPort("::", strconv.Itoa(port))
 			}
-			listener, err := net.Listen(network, address)
+			probe := net.ListenConfig{Control: exclusivePortProbe}
+			listener, err := probe.Listen(context.Background(), network, address)
 			if err == nil {
 				_ = listener.Close()
 				continue
@@ -43,4 +45,12 @@ func Ports(ports []int) []model.Result {
 		results = append(results, r)
 	}
 	return results
+}
+
+func exclusivePortProbe(_, _ string, connection syscall.RawConn) error {
+	var socketErr error
+	if err := connection.Control(func(fd uintptr) { socketErr = setExclusivePortProbe(fd) }); err != nil {
+		return err
+	}
+	return socketErr
 }
