@@ -1,0 +1,31 @@
+# Copy to .dovctor.yaml in your project. Lists replace the defaults.
+timeout: 5s
+
+tools:
+  - name: Git
+    command: git
+    version_args: [--version]
+    required: true
+  - name: Python
+    command: python3
+    alternatives: [python]
+    version_args: [--version]
+    required: true
+  - name: Docker
+    command: docker
+    version_args: [--version]
+    required: true
+  - name: Node.js
+    command: node
+    version_args: [--version]
+    required: true
+  - name: Go
+    command: go
+    version_args: [version]
+    required: true
+
+project:
+  # .env is required automatically when an .env.example, .sample, .template,
+  # or .dist file is present. Add other required configuration files here.
+  env_files: []
+  ports: [3000]
