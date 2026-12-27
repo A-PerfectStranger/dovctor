@@ -29,7 +29,41 @@ Dovctor is a Go CLI that checks your machine, installed tools, and project setup
 
 The example is illustrative. Actual results come from your machine and project. Colors are enabled in interactive terminals and disabled when piping, with `--no-color`, or when `NO_COLOR` is set.
 
-## Build and run
+## Install without Go
+
+Published releases include standalone Linux, macOS, and Windows binaries for AMD64 and ARM64. The installers select your platform, download the latest stable release, and verify its SHA-256 checksum before replacing an existing installation. Administrator access is not required.
+
+**Linux and macOS:**
+
+```sh
+curl -fsSL https://github.com/A-PerfectStranger/dovctor/releases/latest/download/install.sh -o install-dovctor.sh && sh install-dovctor.sh
+export PATH="$HOME/.local/bin:$PATH"
+doc scan
+```
+
+The default location is `~/.local/bin/doc`. Keep that directory on your PATH in your shell profile. To pin a release or change the destination:
+
+```sh
+sh install-dovctor.sh --version v0.1.0 --install-dir "$HOME/bin"
+```
+
+**Windows (PowerShell):**
+
+```powershell
+$ErrorActionPreference = 'Stop'
+Invoke-WebRequest https://github.com/A-PerfectStranger/dovctor/releases/latest/download/install.ps1 -OutFile install-dovctor.ps1
+& .\install-dovctor.ps1
+$env:Path = "$env:LOCALAPPDATA\Programs\Dovctor;$env:Path"
+doc scan
+```
+
+The default location is `%LOCALAPPDATA%\Programs\Dovctor\doc.exe`. Add this directory to your user PATH to keep it available in new terminals. Use `-Version v0.1.0` or `-InstallDir 'C:\your\bin'` to customize installation. If your PowerShell policy requires signed scripts, follow your organization's policy or download and verify a binary manually.
+
+Run the installer again to upgrade. Both installers also accept `DOVCTOR_VERSION` and `DOVCTOR_INSTALL_DIR`; explicit command arguments take priority. Linux/macOS require `curl` or `wget` and `sha256sum` or `shasum`; Windows requires PowerShell 5.1 or later. Installers do not edit shell profiles or user PATH settings.
+
+Release downloads become available after the first version tag has been published successfully. Until then, build from source. See [publishing and manual installation](docs/releases.md) for release instructions, prerelease installation, checksums, and uninstalling.
+
+## Build from source
 
 Requires **Go 1.24 or later**. Linux, macOS, and Windows are supported.
 
@@ -135,7 +169,7 @@ go vet ./...
 go build ./...
 ```
 
-GitHub Actions tests Go 1.24 and 1.25 on Linux, macOS, and Windows. A separate build job produces standalone AMD64 and ARM64 binaries for all three systems as workflow artifacts.
+GitHub Actions tests Go 1.24 and 1.25 on Linux, macOS, and Windows. Installer fixture tests run on all three systems. A separate build job produces standalone AMD64 and ARM64 binaries for all three systems as workflow artifacts. Version tags trigger the [release workflow](.github/workflows/release.yml), which publishes binaries, installers, and checksums to GitHub Releases after testing.
 
 ```text
 dovctor/
