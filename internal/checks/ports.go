@@ -2,7 +2,6 @@ package checks
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net"
 	"strconv"
@@ -31,11 +30,11 @@ func Ports(ports []int) []model.Result {
 				_ = listener.Close()
 				continue
 			}
-			if errors.Is(err, syscall.EAFNOSUPPORT) || errors.Is(err, syscall.EADDRNOTAVAIL) {
+			if portAddressUnavailable(err) {
 				continue
 			}
 			r.Status = model.Warn
-			if errors.Is(err, syscall.EADDRINUSE) {
+			if portAddressInUse(err) {
 				r.Detail = "Already in use (TCP)"
 				r.Suggestion = "Stop the process using this port or choose a different application port."
 				break
